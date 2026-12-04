@@ -551,6 +551,8 @@
   .tcard.dragging{opacity:.55;outline:2px dashed var(--primary);outline-offset:4px}
   body.drag-active,body.drag-active *{cursor:grabbing!important;user-select:none!important}
   .gcell .card-del{width:28px;height:28px;top:8px;right:8px}
+  .homepick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:10px 12px;border:1px dashed var(--border);border-radius:12px;font-size:.9rem}
+  .homepick .catbtn{cursor:pointer} .homepick .catbtn:not(.on){opacity:.55}
 
   .toast{position:fixed;left:50%;top:calc(20px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:80;background:var(--ink);color:var(--bg);padding:.8em 1.3em;border-radius:12px;font-weight:600;font-size:.92rem;box-shadow:var(--shadow);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -1863,7 +1865,10 @@
       var nt=(data.tours||[]).filter(function(tr){ var d=tourDest(tr); return d&&d.cat===c[0]; }).length;
       H+='<div class="grp-row'+(n===0?' first':'')+'"><h3 class="grp-title">'+esc((th||c[0]==="intl")?c[1]:c[2])+'</h3>';
       H+='<a class="grp-more" href="#/tours" data-nav data-tc="'+c[0]+'">'+(th?"ดูทั้งหมด":"See all")+' ('+nt+') →</a></div>';
-      H+=destGrid(ix.slice(0,6));
+      // the owner picks which provinces / countries appear on the home page (admin: tick the chips)
+      if(editing){ H+='<div class="homepick"><b>'+(th?"แสดงในหน้าแรก:":"Show on home:")+'</b>'+ix.map(function(k){ var d=L[k]; return '<label class="catbtn'+(d.home_hide?'':' on')+'"><input type="checkbox" data-homepick="'+k+'"'+(d.home_hide?'':' checked')+'> '+esc(dname(d))+'</label>'; }).join("")+'</div>'; }
+      var shown=ix.filter(function(k){ return !L[k].home_hide; });
+      H+=destGrid(shown,editing?c[0]:null);
     });
     return H+'</div></section>';
   }
@@ -2535,6 +2540,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-dcat]"),function(sel){ sel.onchange=function(){ syncEdits(); var d=dests()[+sel.getAttribute("data-dcat")]; d.cat=sel.value;
       (data.tours||[]).forEach(function(tr){ if(tr.dest===d.id) tr.cat=d.cat; }); render(); toast(lang==="th"?"ย้ายหมวดแล้ว อย่าลืมกดบันทึก":"Category changed — remember to save"); }; });
     Array.prototype.forEach.call(document.querySelectorAll(".dcard[data-href]"),function(c){ c.onclick=function(e){ if(editing||e.target.closest("button,label,a,select,input")) return; go(c.getAttribute("data-href")); }; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-homepick]"),function(b){ b.onchange=function(){ syncEdits(); var d=dests()[+b.getAttribute("data-homepick")]; if(!d) return; if(b.checked) delete d.home_hide; else d.home_hide=true; render(); }; });
     Array.prototype.forEach.call(document.querySelectorAll("[data-subdel]"),function(b){ b.onclick=function(e){ e.preventDefault(); e.stopPropagation(); syncEdits();
       var v=b.getAttribute("data-subdel").split(":"), d=dests()[+v[0]], s=d&&(d.subs||[])[+v[1]]; if(!s) return; var th=lang==="th";
       var n=(data.tours||[]).filter(function(tr){ return tr.dest===d.id&&tr.sub===s.id; }).length, nm=th?(s.name_th||s.name_en):(s.name_en||s.name_th);
